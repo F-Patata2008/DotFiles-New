@@ -69,6 +69,7 @@ if lsusb | grep -qi "27c6:55b4"; then
     log_info "Goodix Fingerprint Sensor detected. Enabling fingerprint auth via authselect..."
     sudo $DNF_CMD install -y libfprint-goodixtls fprintd fprintd-pam || true
     sudo authselect enable-feature with-fingerprint || true
+    sudo authselect enable-feature with-pam-gnome-keyring || true
     sudo systemctl enable --now fprintd.service || true
 fi
 

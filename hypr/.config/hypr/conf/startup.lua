@@ -32,7 +32,7 @@ hl.on("hyprland.start", function()
     -- --------------------------------------------------------------------------
     -- USER APPS
     -- --------------------------------------------------------------------------
-    hl.exec_cmd("kitty --class Dotfiles --directory ~/Dotfiles")
-    hl.exec_cmd("kitty --class Dotfiles --directory ~/Dotfiles")
+    hl.exec_cmd("[workspace 3 silent] kitty --directory ~/Dotfiles")
+    hl.exec_cmd("[workspace 3 silent] kitty --directory ~/Dotfiles")
 
 end)

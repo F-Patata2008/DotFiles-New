@@ -101,13 +101,6 @@ hl.window_rule({
     workspace = "5 silent",
 })
 
--- Workspace 3: Development / Dotfiles
-hl.window_rule({
-    name      = "workspace-dotfiles",
-    match     = { class = "^(Dotfiles)$" },
-    workspace = "3 silent",
-})
-
 hl.window_rule({
     name      = "Steam",
     match     = { class = "^(steam)$" },

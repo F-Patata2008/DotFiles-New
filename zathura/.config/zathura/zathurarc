@@ -1,0 +1,21 @@
+# ==============================================================================
+# ZATHURA — Eye-Safe Dark Mode & Noctalia Integration
+# ==============================================================================
+
+# Load Noctalia auto-generated palette
+include noctaliarc
+
+# Solid low-glare dark page surface (protects light-sensitive eyes)
+set default-bg              "#0b0e14"
+set recolor-lightcolor      "#0b0e14"
+
+# Enable Dark Mode by default on every PDF (toggle live anytime with Ctrl+r)
+set recolor                 "true"
+set recolor-keephue         "true"      # Preserves colors in diagrams, plots & highlights
+
+# Clipboard & Ergonomics
+set selection-clipboard     "clipboard" # Selecting text copies straight to Wayland clipboard
+set adjust-open             "best-fit"
+set scroll-page-aware       "true"
+set statusbar-home-tilde    "true"
+set window-title-basename   "true"

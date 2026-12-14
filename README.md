@@ -66,6 +66,7 @@ Dotfiles/
 ├── kitty/                       # Kitty terminal configuration & pywal integration
 ├── nvim/                        # Neovim IDE setup (Lazy.nvim, LSP, Treesitter, Arduino)
 ├── ohmyzsh/                     # Oh-My-Zsh git submodule
+├── zathura/                     # Zathura PDF viewer dark-mode & Noctalia config
 ├── zsh/                         # Zsh configuration, aliases, and p10k prompt
 ├── Wallpapers/                  # Rice wallpapers collection
 ├── docs/                        # 📚 Personal documentation, hardware audit & notes

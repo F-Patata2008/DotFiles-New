@@ -160,9 +160,15 @@ if [ -d "$HOME/.config/noctalia" ] && [ ! -L "$HOME/.config/noctalia" ]; then
     mv "$HOME/.config/noctalia" "$HOME/.config/noctalia.bak"
 fi
 
-# Stow active packages (clang fastfetch gamemode hypr kitty noctalia nvim ohmyzsh ruff zsh)
+# Backup non-symlink ~/.config/zathura if present (prevents stow collision with Noctalia theme output)
+if [ -d "$HOME/.config/zathura" ] && [ ! -L "$HOME/.config/zathura" ]; then
+    log_warn "Existing non-symlink ~/.config/zathura found. Backing up to ~/.config/zathura.bak..."
+    mv "$HOME/.config/zathura" "$HOME/.config/zathura.bak"
+fi
+
+# Stow active packages (clang fastfetch gamemode hypr kitty noctalia nvim ohmyzsh ruff systemd zathura zsh)
 log_info "Stowing user dotfiles..."
-(cd "$ROOT_DIR" && stow --restow --verbose clang fastfetch gamemode hypr kitty noctalia nvim ohmyzsh ruff systemd zsh)
+(cd "$ROOT_DIR" && stow --restow --verbose clang fastfetch gamemode hypr kitty noctalia nvim ohmyzsh ruff systemd zathura zsh)
 
 # ------------------------------------------------------------------------------
 # PHASE 7: CORE SYSTEM SERVICES & OPTIMIZATIONS

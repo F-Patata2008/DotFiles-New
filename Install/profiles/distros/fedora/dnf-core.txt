@@ -19,6 +19,8 @@ hyprshot
 solaar
 clipse
 yazi
+zathura
+zathura-pdf-mupdf
 zen-browser
 noctalia
 adw-gtk3-theme

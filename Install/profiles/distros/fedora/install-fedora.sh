@@ -64,12 +64,14 @@ if command -v flatpak &>/dev/null && [ -f "$SCRIPT_DIR/flatpak-all.txt" ]; then
     done < "$SCRIPT_DIR/flatpak-all.txt"
 fi
 
-# 5. Goodix Fingerprint Support on Fedora
+# 5. Goodix Fingerprint & Keyring PAM Support on Fedora
+sudo $DNF_CMD install -y gnome-keyring gnome-keyring-pam || true
+sudo authselect enable-feature with-pam-gnome-keyring || true
+
 if lsusb | grep -qi "27c6:55b4"; then
     log_info "Goodix Fingerprint Sensor detected. Enabling fingerprint auth via authselect..."
     sudo $DNF_CMD install -y libfprint-goodixtls fprintd fprintd-pam || true
     sudo authselect enable-feature with-fingerprint || true
-    sudo authselect enable-feature with-pam-gnome-keyring || true
     sudo systemctl enable --now fprintd.service || true
 fi
 

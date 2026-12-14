@@ -45,3 +45,5 @@ NetworkManager
 bluez
 fprintd-pam
 libfprint-goodixtls
+gnome-keyring
+gnome-keyring-pam

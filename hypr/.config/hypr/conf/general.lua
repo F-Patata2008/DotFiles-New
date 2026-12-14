@@ -31,10 +31,14 @@ hl.config({
     },
 
     -- ==============================================================================
-    -- MISC
+    -- MISC & RENDER (Vega 3 / 2400MHz Memory-Bus Optimization)
     -- ==============================================================================
     misc = {
         force_default_wallpaper = 0,
+    },
+
+    render = {
+        direct_scanout = 1, -- Bypass compositor buffer copies on fullscreen games/video
     },
 
     -- ==============================================================================

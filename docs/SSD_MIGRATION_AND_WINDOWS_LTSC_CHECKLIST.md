@@ -139,9 +139,19 @@ Before running Windows Update (so Windows Hello never overwrites the fingerprint
 - [ ] **Right-click $\to$ Disable device** and confirm.
   - *(Leave it disabled—Dad logs in via password or 4-digit PIN, and when the E41-55 returns to Fedora, your fingerprint sensor works immediately without re-flashing!).*
 
-### 4.2 Drivers & Security Updates
-- [ ] Connect to Wi-Fi and run **Settings $\to$ Windows Update $\to$ Check for updates** once (pulls official AMD Ryzen 3 3250U / Vega 3 GPU, Chicony webcam, Realtek Gigabit LAN, Intel Wireless-AC 9260 Wi-Fi/BT, and Lenovo power drivers).
-- [ ] Set Windows Power Mode to **Balanced**.
+### 4.2 Drivers, AMD Adrenalin & Lenovo Commercial Vantage
+- [ ] Connect to Wi-Fi and run **Settings $\to$ Windows Update $\to$ Check for updates** once (pulls base Lenovo ACPI, Chicony webcam, Realtek Gigabit LAN, and Intel Wireless-AC 9260 Wi-Fi/BT drivers).
+- [ ] **Official AMD Chipset + Adrenalin Edition (`Ryzen 3 3250U` / `Radeon Vega 3`):**
+  - Download the official **AMD Auto-Detect and Install** tool from `https://www.amd.com/en/support/download/drivers.html`
+  - Install **both** the **AMD Chipset Drivers** (SMBus, PSP, Ryzen Balanced power management) **and** **AMD Software: Adrenalin Edition** *(tip: select **Minimal Install** instead of Full to avoid the heavy gaming/recording overlay eating RAM, while keeping hardware WebRTC video decode for Teams + Display Color/Contrast tuning for the TN panel!)*.
+- [ ] **Lenovo Commercial Vantage (Ad-Free Enterprise Build + Battery Protection!):**
+  - Because `IoT LTSC 2024` ships without the Microsoft Store by default, run this 1-liner in **Admin PowerShell** to enable the official Store cleanly, then grab **Lenovo Commercial Vantage** (zero McAfee/warranty nagware unlike consumer Vantage!):
+    ```powershell
+    wsreset -i
+    # Wait ~30s for Microsoft Store to install, then run:
+    winget install --id 9NR5B8GVVM13 -e --accept-source-agreements --accept-package-agreements
+    ```
+  - Open **Lenovo Commercial Vantage** $\to$ run **System Update** for any remaining Lenovo Fn-hotkey/audio/power drivers (**skip** any Goodix fingerprint driver update!), and **enable Battery Charge Threshold / Conservation Mode (80%)** so Dad leaving the charger plugged in 24/7 at the other house doesn't cook the battery!
 - [ ] *(Optional)* Install Spanish language pack in **Settings $\to$ Time & language $\to$ Language & region $\to$ Add a language (`Español (Chile)`)** if you installed from the `en-us` IoT LTSC ISO.
 
 ### 4.3 Permanent Activation (`Massgrave`)

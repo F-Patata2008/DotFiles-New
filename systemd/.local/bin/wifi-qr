@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""
+wifi-qr: Proletarian Wi-Fi QR Code Generator for Saviour Gundam.
+Auto-detects active NetworkManager Wi-Fi/Hotspot connections, extracts credentials,
+and renders an instant QR code (ASCII & optional PNG) for iOS/Android camera scanners.
+"""
+
+import sys
+import subprocess
+import argparse
+import qrcode
+
+def run_cmd(cmd):
+    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    return res.stdout.strip()
+
+def escape_wifi_field(val: str) -> str:
+    out = []
+    for ch in val:
+        if ch in ('\\', ';', ',', ':', '"'):
+            out.append('\\' + ch)
+        else:
+            out.append(ch)
+    return "".join(out)
+
+def get_active_wifi_con():
+    lines = run_cmd(["nmcli", "-t", "-f", "NAME,TYPE,DEVICE,STATE", "connection", "show", "--active"]).splitlines()
+    for line in lines:
+        parts = line.split(":")
+        if len(parts) >= 2 and (parts[1] == "802-11-wireless" or parts[1] == "wifi"):
+            return parts[0]
+    return None
+
+def list_wifi_cons():
+    lines = run_cmd(["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show"]).splitlines()
+    wifi_cons = []
+    for line in lines:
+        parts = line.split(":")
+        if len(parts) >= 2 and (parts[1] == "802-11-wireless" or parts[1] == "wifi"):
+            wifi_cons.append(parts[0])
+    return wifi_cons
+
+def get_wifi_details(con_name):
+    fields = "802-11-wireless.ssid,802-11-wireless-security.key-mgmt,802-11-wireless-security.psk,802-11-wireless.hidden"
+    output = run_cmd(["nmcli", "-s", "-g", fields, "connection", "show", con_name])
+    lines = output.splitlines()
+    if len(lines) < 3:
+        return None
+    ssid = lines[0] if len(lines) > 0 and lines[0] else con_name
+    key_mgmt = lines[1] if len(lines) > 1 else ""
+    psk = lines[2] if len(lines) > 2 else ""
+    hidden = lines[3] if len(lines) > 3 else "no"
+
+    auth = "WPA"
+    if "wpa" in key_mgmt.lower() or "sae" in key_mgmt.lower():
+        auth = "WPA"
+    elif "wep" in key_mgmt.lower():
+        auth = "WEP"
+    elif not key_mgmt or key_mgmt == "none":
+        auth = "nopass"
+
+    is_hidden = "true" if hidden.lower() in ("yes", "true", "1") else "false"
+
+    return {
+        "ssid": ssid,
+        "key_mgmt": key_mgmt,
+        "password": psk,
+        "auth": auth,
+        "hidden": is_hidden
+    }
+
+def main():
+    parser = argparse.ArgumentParser(description="Generate Wi-Fi sharing QR code for mobile devices.")
+    parser.add_argument("connection", nargs="?", help="Connection name (e.g., WifiTiti5, Hotspot-Doxiado)")
+    parser.add_argument("-H", "--hotspot", action="store_true", help="Show QR for Hotspot-Doxiado")
+    parser.add_argument("-l", "--list", action="store_true", help="List saved Wi-Fi connections")
+    parser.add_argument("-o", "--output", help="Save QR code image to specified PNG file")
+    args = parser.parse_args()
+
+    if args.list:
+        cons = list_wifi_cons()
+        print("\nSaved Wi-Fi profiles:")
+        for c in cons:
+            print(f"  - {c}")
+        return
+
+    con_name = args.connection
+    if args.hotspot:
+        con_name = "Hotspot-Doxiado"
+    elif not con_name:
+        con_name = get_active_wifi_con()
+        if not con_name:
+            cons = list_wifi_cons()
+            if "Hotspot-Doxiado" in cons:
+                con_name = "Hotspot-Doxiado"
+            elif cons:
+                con_name = cons[0]
+            else:
+                print("Error: No active Wi-Fi connection found and no saved profiles.", file=sys.stderr)
+                sys.exit(1)
+
+    details = get_wifi_details(con_name)
+    if not details:
+        print(f"Error: Could not retrieve credentials for connection '{con_name}'.", file=sys.stderr)
+        sys.exit(1)
+
+    ssid_escaped = escape_wifi_field(details["ssid"])
+    pass_escaped = escape_wifi_field(details["password"])
+    auth = details["auth"]
+    hidden_flag = f"H:{details['hidden']};" if details["hidden"] == "true" else ""
+
+    if auth == "nopass":
+        wifi_payload = f"WIFI:T:nopass;S:{ssid_escaped};{hidden_flag};"
+    else:
+        wifi_payload = f"WIFI:T:{auth};S:{ssid_escaped};P:{pass_escaped};{hidden_flag};"
+
+    print("\n" + "="*46)
+    print(f" 📡 Wi-Fi Profile : {con_name}")
+    print(f" 📶 SSID         : {details['ssid']}")
+    print(f" 🔐 Security     : {details['auth']}")
+    print(f" 🔑 Password     : {details['password'] if details['password'] else '<None>'}")
+    print("="*46 + "\n")
+
+    qr = qrcode.QRCode(border=2)
+    qr.add_data(wifi_payload)
+    qr.print_ascii(invert=True)
+    print("\nScan with iPhone Camera or Android QR scanner to connect instantly.\n")
+
+    if args.output:
+        img = qr.make_image(fill_color="black", back_color="white")
+        img.save(args.output)
+        print(f"💾 QR image saved to: {args.output}\n")
+
+if __name__ == "__main__":
+    main()

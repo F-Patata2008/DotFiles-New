@@ -139,20 +139,37 @@ Before running Windows Update (so Windows Hello never overwrites the fingerprint
 - [ ] **Right-click $\to$ Disable device** and confirm.
   - *(Leave it disabled—Dad logs in via password or 4-digit PIN, and when the E41-55 returns to Fedora, your fingerprint sensor works immediately without re-flashing!).*
 
-### 4.2 Drivers, AMD Adrenalin & Lenovo Commercial Vantage
-- [ ] Connect to Wi-Fi and run **Settings $\to$ Windows Update $\to$ Check for updates** once (pulls base Lenovo ACPI, Chicony webcam, Realtek Gigabit LAN, and Intel Wireless-AC 9260 Wi-Fi/BT drivers).
-- [ ] **Official AMD Chipset + Adrenalin Edition (`Ryzen 3 3250U` / `Radeon Vega 3`):**
-  - Download the official **AMD Auto-Detect and Install** tool from `https://www.amd.com/en/support/download/drivers.html`
-  - Install **both** the **AMD Chipset Drivers** (SMBus, PSP, Ryzen Balanced power management) **and** **AMD Software: Adrenalin Edition** *(tip: select **Minimal Install** instead of Full to avoid the heavy gaming/recording overlay eating RAM, while keeping hardware WebRTC video decode for Teams + Display Color/Contrast tuning for the TN panel!)*.
-- [ ] **Lenovo Commercial Vantage (Ad-Free Enterprise Build + Battery Protection!):**
-  - Because `IoT LTSC 2024` ships without the Microsoft Store by default, run this 1-liner in **Admin PowerShell** to enable the official Store cleanly, then grab **Lenovo Commercial Vantage** (zero McAfee/warranty nagware unlike consumer Vantage!):
+### 4.2 Complete Hardware Driver Checklist (`Lenovo E41-55 — Type 82FJ`)
+
+Exact silicon audited from `lspci` / `lsusb` on this motherboard so zero yellow `!` devices remain in Device Manager:
+
+| Component | Exact Hardware ID on This E41-55 (`82FJ`) | Where to Get Driver | Critical Note |
+| :--- | :--- | :--- | :--- |
+| **APU / Vega 3 GPU** | `AMD Picasso/Raven2 Vega 3 [1002:15d8]` | **AMD Auto-Detect** (*Adrenalin Minimal*) | Fixes Teams hardware video acceleration & TN screen contrast |
+| **Chipset / PSP / SMBus** | `AMD FCH SMBus [1022:790b]` + `PSP [1022:15df]` | **AMD Auto-Detect** (*AMD Chipset*) | Unlocks proper Zen+ idle sleep states & battery life |
+| **Speakers & Teams Mic** | `Realtek ALC257 [10ec:0257]` + `AMD Audio CoProcessor [1022:15e2]` | **Commercial Vantage** / *Win Update Optional* | **Mandatory for internal mic!** Generic MS HD Audio often leaves the Raven2 internal mic muted/quiet in Teams |
+| **Touchpad** | `ETPS/2 Elantech (ELAN) Touchpad` | **Commercial Vantage** / *Win Update Optional* | Unlocks smooth Windows Precision 2-finger scrolling & gestures |
+| **Wi-Fi 5 + Bluetooth** | `Intel Wireless-AC 9260 [8086:2526]` + `BT [8087:0025]` | Inbox Win11 + *Win Update Optional* | Works out-of-the-box during setup; update BT driver for stable headset calls |
+| **Fn Keys & Battery Cap** | `Ideapad Extra Buttons` / Lenovo ACPI | **Commercial Vantage** (*Lenovo Fn & Energy Mgmt*) | Enables Fn OSD + **80% Battery Conservation Mode** |
+| **Webcam & Gigabit LAN** | `Chicony [04f2:b6d9]` + `Realtek RTL8168 [10ec:8168]` | Native Win11 Inbox (`uvcvideo` / `rtcx21`) | Works automatically out of the box |
+| **Fingerprint Sensor** | `Goodix [27c6:55b4]` | **DO NOT INSTALL — KEEP DISABLED!** | Protects your Linux `goodixtls` PSK in sensor flash |
+
+#### Execution Order for All Drivers (Takes ~10 mins total):
+- [ ] **1. Windows Update + Optional Drivers:** Go to **Settings $\to$ Windows Update $\to$ Check for updates**, then check **Advanced options $\to$ Optional updates $\to$ Driver updates** (select all **EXCEPT** any Goodix/Biometric item!).
+- [ ] **2. Official AMD Chipset + Adrenalin Edition:**
+  - Download **AMD Auto-Detect and Install** from `https://www.amd.com/en/support/download/drivers.html`
+  - Install **AMD Chipset Drivers** + **Adrenalin Edition** (*choose **Minimal Install** to skip the 400 MB gaming recording overlay while keeping Vega 3 hardware decode + Display Color/Contrast tuning*).
+- [ ] **3. Lenovo Commercial Vantage (`Type 82FJ` OEM Drivers + 80% Battery Cap):**
+  - Enable Microsoft Store on `IoT LTSC` and install ad-free **Lenovo Commercial Vantage** via **Admin PowerShell**:
     ```powershell
     wsreset -i
-    # Wait ~30s for Microsoft Store to install, then run:
+    # Wait ~30s for Store to register, then run:
     winget install --id 9NR5B8GVVM13 -e --accept-source-agreements --accept-package-agreements
     ```
-  - Open **Lenovo Commercial Vantage** $\to$ run **System Update** for any remaining Lenovo Fn-hotkey/audio/power drivers (**skip** any Goodix fingerprint driver update!), and **enable Battery Charge Threshold / Conservation Mode (80%)** so Dad leaving the charger plugged in 24/7 at the other house doesn't cook the battery!
-- [ ] *(Optional)* Install Spanish language pack in **Settings $\to$ Time & language $\to$ Language & region $\to$ Add a language (`Español (Chile)`)** if you installed from the `en-us` IoT LTSC ISO.
+  - Open **Commercial Vantage** $\to$ **System Update** $\to$ install **Realtek/AMD Audio, ELAN Touchpad, and Lenovo Energy/Fn Keys** (**uncheck** Goodix Fingerprint if offered; fallback direct download page: `pcsupport.lenovo.com` $\to$ search **`82FJ`**).
+  - Inside **Commercial Vantage $\to$ Power**, turn **ON `Conservation Mode / Battery Charge Threshold (80%)`**.
+- [ ] **4. Device Manager Verification:** Press `Win + X` $\to$ **Device Manager** $\to$ confirm zero yellow `!` warnings under *System devices / Sound, video and game controllers*, and confirm **Goodix Fingerprint** still shows the downward disabled arrow.
+- [ ] *(Optional)* Add **`Español (Chile)`** language pack under **Settings $\to$ Time & language $\to$ Language & region** if installed from the `en-us` ISO.
 
 ### 4.3 Permanent Activation (`Massgrave`)
 Open **PowerShell (Admin)** (`Win + X` $\to$ *Terminal (Admin)*):

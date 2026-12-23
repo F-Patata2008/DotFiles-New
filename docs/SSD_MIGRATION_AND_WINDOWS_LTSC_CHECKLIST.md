@@ -1,132 +1,107 @@
-# SSD Migration & Windows 11 IoT LTSC Deployment Checklist
+# Fast Dual-Boot Shrink & Windows 11 IoT LTSC Deployment Checklist
 
 Complete step-by-step operational runbook for:
-1. Backing up the **500GB WD Black SN750** (Arch Linux) and cloning the **Saviour Gundam Fedora 45** system (`256GB Samsung SSD` $\to$ `500GB WD Black SN750`) expanded to the full 500 GB.
-2. Deploying a zero-bloat, rock-solid **`Windows 11 IoT Enterprise LTSC 2024`** workstation on the **256GB Samsung SSD** inside the **Lenovo E41-55** (Ryzen 3 3250U) for Dad (Office 2024, OneDrive, Google Drive, Microsoft Teams, Google Chrome, working webcam, zero remote tech-support headaches).
+1. **Tonight's Fast Dual-Boot Plan (No 500GB SSD Wipe Needed!):** Shrinking `nvme0n1p3` (Fedora 45 LUKS + Btrfs) from `236 GiB` $\to$ `140 GiB` to carve out **`~96 GiB` (`103 GB` decimal) of Unallocated Space** on the internal Samsung SSD while keeping Fedora 45 + Celeste + Minecraft 100% intact & encrypted behind LUKS!
+2. Deploying a zero-bloat **`Windows 11 IoT Enterprise LTSC 2024`** workstation into that `103 GB` partition for Dad (Office 2024, OneDrive, Google Drive, Microsoft Teams, Google Chrome, full `Type 82FJ` drivers, 80% battery cap).
+3. *(Appendix at bottom: Optional full 256GB $\to$ 500GB WD Black SN750 clone if ever needed later).*
 
-> **Tip:** Open this file on your **Samsung Galaxy Tab S10 FE** (via GitHub or Termux) while the Lenovo E41-55 is booted into the Live USB / Windows Setup!
+> **Tip:** Open this file on your **Samsung Galaxy Tab S10 FE** while the Lenovo E41-55 is booted into Ventoy / GParted Live / Windows Setup!
 
 ---
 
-## Phase 0 — Hardware, Tools & Downloads
+## Backups Already Completed (Verified on Compaq Homelab `10.42.1.147`)
+- [x] `backup/saviour_games_2026_12_22/saves_prefixes_opence.tar.zst` (`949 MB`: Steam `userdata` & `compatdata`, Heroic `Prefixes`, KSP `saves` & `Ships`, `Celeste` saves, `OpenCE`)
+- [x] `backup/saviour_games_2026_12_22/minecraft_worlds_backup.tar.zst` (`1.96 GB`: all TLauncher Minecraft worlds & backups)
+- [x] `~/Dotfiles` + networking scripts stowed & pushed to `origin/main`
+- [x] `120 GiB` freed on `/` (`112 GiB` used; **Celeste** & **Minecraft** preserved intact on Fedora!)
 
-### Physical Gear
-- [ ] **Lenovo E41-55** (`256GB Samsung NVMe SSD` currently installed internally as `nvme0n1`)
-- [ ] **500GB WD Black SN750 NVMe SSD** + **USB 3.x M.2 NVMe Enclosure**
-- [ ] **16 GB+ USB Flash Drive** (will be formatted with **Ventoy** to hold both ISOs at once)
-- [ ] **Phillips `#0` screwdriver** + plastic pick/spudger (only if swapping internal M.2 sticks)
+---
 
-### Files to Download Before Starting
-- [ ] **Ventoy** (bootable multi-ISO USB tool):
-  - Releases: `https://github.com/ventoy/Ventoy/releases`
-- [ ] **`Windows 11 IoT Enterprise LTSC 2024` (`24H2`, x64 Official ISO)**:
-  - Download & verify SHA-256 from: `https://massgrave.dev/windows_ltsc_links`
-  - *(Note: Pick the **IoT Enterprise LTSC 2024** `en-us` ISO, or download the `es-es` LTSC 2024 ISO and switch SKU to IoT LTSC via HWID—IoT LTSC has 10-year security support until 2034 and zero Copilot/Recall/Candy Crush bloat).*
-- [ ] **`Fedora Workstation Live x86_64 ISO`** (any recent Fedora 44/45 Live ISO):
-  - Needed so both SSDs are **unmounted** during the block-level clone (never `dd` a live mounted Btrfs root!).
-- [ ] **Office LTSC 2024 Offline/C2R Installer** (Excel, Word, PowerPoint):
-  - Grab `OfficeSetup.exe` (ProPlus / LTSC 2024) from: `https://gravesoft.dev/office_c2r_links`
+## Phase 1 — Flash Ventoy USB & Copy ISOs
 
-### Flash Ventoy USB & Copy Both ISOs
+### Files Needed on Your 8 GB / 16 GB+ USB Stick
+1. **Ventoy** (Linux installer tarball): `https://github.com/ventoy/Ventoy/releases`
+2. **`Windows 11 IoT Enterprise LTSC 2024` (`24H2`, x64 Official ISO, ~4.8 GB)**:
+   - Direct link: `https://massgrave.dev/windows_ltsc_links`
+3. **`GParted Live` (`amd64` ISO, ~550 MB)** *(or any Fedora Live ISO)*:
+   - Direct link: `https://gparted.org/download.php`
+4. *(Optional)* **`OfficeSetup.exe`** (Office LTSC 2024 C2R): `https://gravesoft.dev/office_c2r_links`
+
 ```bash
-# Identify the USB flash drive carefully (e.g. /dev/sdb — NOT nvme0n1!)
+# 1. Plug in USB stick and verify its device name (e.g. /dev/sda — NEVER nvme0n1!)
 lsblk -d -o NAME,SIZE,MODEL,TRAN
 
-# After extracting Ventoy tarball:
+# 2. Flash Ventoy with GPT support (-g) so UEFI Secure Boot / UEFI boot works cleanly:
 sudo ./Ventoy2Disk.sh -i -g /dev/sdX
 
-# Copy both ISOs + OfficeSetup.exe onto the mounted "Ventoy" exFAT partition
-```
-
----
-
-## Phase 1 — Pre-Migration Backups
-
-### 1.1 Local Fedora Sanity Sync
-- [ ] Ensure `~/Dotfiles` changes and custom scripts (`~/.local/bin/iphone-auto-hotspot.py`, `~/.ssh`) are committed or backed up to your Homelab (`//10.42.1.147/fpatata`).
-
-### 1.2 Back Up Important Documents Off the 500GB WD Black SN750 (Arch Linux)
-Plug the **500GB WD Black SN750** into the E41-55 via the USB NVMe enclosure:
-
-```bash
-# 1. Identify the USB NVMe partition (usually /dev/sda2 for Arch LUKS)
-lsblk -o NAME,SIZE,FSTYPE,MODEL
-
-# 2. Unlock Arch LUKS & activate Patata LVM volume group
-sudo cryptsetup open /dev/sdX2 arch_crypt
-sudo vgchange -ay Patata
-
-# 3. Mount Arch /home read-only and copy important files to Homelab (or ~/arch_backup)
-sudo mkdir -p /mnt/arch_home
-sudo mount -o ro /dev/Patata/home /mnt/arch_home
-
-# Sync important folders to Compaq Homelab (229 GB free):
-rsync -avhP /mnt/arch_home/fpatata/Documents/ fpatata@10.42.1.147:~/backup/arch_sn750/Documents/
-
-# 4. Cleanly unmount and close before cloning
-sudo umount /mnt/arch_home
-sudo vgchange -an Patata
-sudo cryptsetup close arch_crypt
-```
-
----
-
-## Phase 2 — Clone Fedora 45 (`256GB Samsung` $\to$ `500GB WD Black SN750`)
-
-1. Reboot the Lenovo E41-55 into the **Ventoy USB** (`F12` at Lenovo boot logo) and launch the **Fedora Live ISO** (*Try Fedora*).
-2. Keep the **500GB WD Black SN750** plugged into the fast USB 3.x port.
-3. Open a terminal in the Live environment and **triple-check** drive names by model & size:
-
-```bash
-lsblk -d -o NAME,SIZE,MODEL,TRAN
-# Verify which device is ~238.5G (Samsung internal) vs ~465.8G (WD Black SN750)
-```
-
-4. **Bit-for-bit clone** (`238.5 GiB` $\to$ `465.8 GiB`, takes ~5–7 minutes):
-
-```bash
-# REPLACE <SRC_256G> (e.g. nvme0n1) and <DST_500G> (e.g. sda) CAREFULLY!
-sudo dd if=/dev/<SRC_256G> of=/dev/<DST_500G> bs=64M status=progress conv=fsync
+# 3. Copy the Windows 11 IoT LTSC ISO + GParted Live ISO onto the mounted "Ventoy" USB drive
+#    and run 'sync' before rebooting!
 sync
 ```
 
-5. **Relocate backup GPT header & expand Partition 3 (LUKS + Btrfs) to the full 500 GB:**
+---
 
-```bash
-# Fix GPT table to recognize full 500GB capacity and stretch partition 3 to 100%
-sudo sgdisk -e /dev/<DST_500G>
-sudo parted -s /dev/<DST_500G> resizepart 3 100%
-sudo partprobe /dev/<DST_500G>
+## Phase 2 — Carve Out `100 GiB` (`103 GB`) for Windows (From GParted Live USB)
 
-# Note: Partition 3 is /dev/sda3 if USB (or /dev/nvme0n1p3 if internal NVMe)
-sudo cryptsetup open /dev/<DST_500G_PART3> fedora_clone
-sudo cryptsetup resize fedora_clone
+1. Reboot the E41-55, tap **`F12`** at the Lenovo logo, select your **Ventoy USB**, and boot **`GParted Live`** (pick default boot options / Enter through keymap & English).
+2. **Method A — Visual GParted GUI (Easiest):**
+   - In GParted, select `/dev/nvme0n1` (`238.47 GiB`) in the top-right dropdown.
+   - Right-click `/dev/nvme0n1p3` (`[Encrypted] lvm2 / luks`) $\to$ **Open Encryption** $\to$ enter your Fedora LUKS password.
+   - Once it shows `btrfs` (`112 GiB` used, `120 GiB` unused), right-click `/dev/nvme0n1p3` $\to$ **Resize/Move**.
+   - Set **Free space following (MiB)** to **`98000`** (`~95.7 GiB` / `102.8 GB` for Windows; leaves `~140 GiB` for Fedora!).
+   - Click **Resize/Move**, then click the green **Apply (`✓`)** checkmark and wait ~30–60 seconds for it to finish cleanly.
+3. **Method B — Exact Sector-Safe Terminal Commands (If GParted GUI greys out LUKS2 shrink):**
+   Close GParted GUI first, open the **Terminal** icon on the GParted Live desktop, and run these exact verified commands for this `SAMSUNG MZVLW256HEHP` (`nvme0n1p3` starts at sector `5425152`):
+   ```bash
+   # 1. Unlock LUKS2 and shrink inner Btrfs first to 128 GiB (well below 140 GiB target!)
+   sudo cryptsetup open /dev/nvme0n1p3 fedora_crypt
+   sudo mkdir -p /mnt/fed
+   sudo mount /dev/mapper/fedora_crypt /mnt/fed
+   sudo btrfs filesystem resize 128G /mnt/fed
+   sudo umount /mnt/fed
 
-# Mount Btrfs and expand online to fill the entire 500GB LUKS container
-sudo mkdir -p /mnt/clone
-sudo mount /dev/mapper/fedora_clone /mnt/clone
-sudo btrfs filesystem resize max /mnt/clone
-df -h /mnt/clone
+   # 2. Shrink LUKS payload to 134 GiB (281,018,368 sectors), then close LUKS
+   sudo cryptsetup resize --size 281018368 fedora_crypt
+   sudo cryptsetup close fedora_crypt
 
-# Unmount cleanly
-sudo umount /mnt/clone
-sudo cryptsetup close fedora_clone
-```
+   # 3. Shrink GPT Partition 3 to exact 140 GiB boundary (end sector 299026431 -> leaves 95.89 GiB / 103 GB free!)
+   sudo parted /dev/nvme0n1 ---pretend-input-tty << 'EOF'
+   unit s
+   resizepart 3 299026431s
+   Yes
+   quit
+   EOF
+   sudo partprobe /dev/nvme0n1
 
-> **CRITICAL UUID RULE:** Because `dd` clones identical LUKS & Btrfs UUIDs, **UNPLUG the 500GB WD Black SN750 right now** and store it safely before proceeding! Never boot Linux with two identical Btrfs UUID drives attached simultaneously, and never run Windows Setup while your Linux drive is plugged in!
+   # 4. Expand LUKS & Btrfs back up snugly to fill the full 140 GiB partition
+   sudo cryptsetup open /dev/nvme0n1p3 fedora_crypt
+   sudo cryptsetup resize fedora_crypt
+   sudo mount /dev/mapper/fedora_crypt /mnt/fed
+   sudo btrfs filesystem resize max /mnt/fed
+   df -h /mnt/fed
+   sudo umount /mnt/fed
+   sudo cryptsetup close fedora_crypt
+   ```
 
 ---
 
-## Phase 3 — Install `Windows 11 IoT Enterprise LTSC 2024` on the 256GB Samsung SSD
+## Phase 3 — Install `Windows 11 IoT Enterprise LTSC 2024` Into the `~96 GiB` Unallocated Space
 
-- [ ] **Confirm the 500GB WD Black SN750 is physically unplugged** (only the internal `238.5 GB` Samsung SSD + Ventoy USB are connected).
-- [ ] Boot Ventoy USB (`F12`) $\to$ select **`Windows 11 IoT Enterprise LTSC 2024`**.
-- [ ] At *"Where do you want to install Windows?"*:
-  - Delete all 3 old partitions on `Drive 0` (`600 MB`, `2 GB`, `235.9 GB`) until only **one single `Drive 0 Unallocated Space (238.5 GB)`** remains.
-  - Select `Unallocated Space` and click **Next**.
+- [ ] Reboot (`F12` $\to$ **Ventoy USB**) and launch **`Windows 11 IoT Enterprise LTSC 2024`**.
+- [ ] At *"Where do you want to install Windows?"*, you will see 4 entries on `Drive 0`:
+  - `Partition 1: 600 MB` *(EFI — **DO NOT DELETE!** Windows will automatically add its boot files here alongside Fedora!)*
+  - `Partition 2: 2.0 GB` *(Fedora `/boot` — **DO NOT DELETE!**)*
+  - `Partition 3: 140.0 GB` *(Your encrypted Fedora 45 Saviour Gundam — **DO NOT DELETE!**)*
+  - **`Drive 0 Unallocated Space: ~95.9 GB`** $\leftarrow$ **CLICK THIS ONE ONLY** and click **Next**!
+- [ ] Windows automatically sets itself as the #1 UEFI boot entry—so when Dad turns on the laptop tomorrow, it boots **straight into Windows** without ever showing GRUB! *(Whenever you want Fedora, tap **`F12` $\to$ `Fedora`** at boot!).*
 - [ ] During first-boot OOBE wizard:
-  - Create a clean **Local Account** for Dad (no Microsoft Account forced on IoT LTSC; if Wi-Fi is connected and it asks for corporate sign-in, click **Sign-in options $\to$ Domain join instead**).
+  - Create a clean **Local Account** for Dad (no Microsoft Account forced on IoT LTSC; if Wi-Fi is connected and it asks for sign-in, click **Sign-in options $\to$ Domain join instead**).
   - Toggle **OFF** all telemetry, location tracking, ad ID, and diagnostic switches.
+
+---
+
+## Appendix — Optional Full Clone (`256GB` $\to$ `500GB WD Black SN750`) For Later
+*(Saved below in case you ever migrate Fedora off this drive onto the 500GB WD Black SN750 in the future).*
 
 ---
 

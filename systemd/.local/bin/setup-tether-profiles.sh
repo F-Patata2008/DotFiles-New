@@ -58,7 +58,7 @@ else
 fi
 
 echo "[3/4] Loop-proofing saved client 'Doxiado' Wi-Fi profiles..."
-for CON in "Doxiado" "Doxiado 1"; do
+for CON in "Doxiado" "Doxiado 1" "Doxiado House"; do
   if nmcli -t -f NAME connection show | grep -Fxq "$CON"; then
     nmcli connection modify "$CON" \
       ipv4.never-default yes \

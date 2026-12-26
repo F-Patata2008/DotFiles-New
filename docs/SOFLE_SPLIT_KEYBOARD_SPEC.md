@@ -220,3 +220,51 @@ bool oled_task_user(void) {
    ```
 3. Repeat step 1 and 2 for Right (Slave) controller.
 4. Connect TRRS cable between halves, plug USB-C into Left side, verify matrix with `evtest` or browser-based key tester.
+
+---
+
+## 7. Sofle v2.5 — FPatata Edition (Wireless ZMK + 1 ms Dongle + Low-Travel Upgrade)
+
+An upgraded wireless + low-travel evolution engineered specifically for Comrade Patata's multi-device setup (**Saviour Gundam / ThinkPad** + **Galaxy Tab S10 FE** + **iPhone 12**), eliminating TRRS cables and matching laptop scissor-switch travel.
+
+### 7.1 Tri-Node Wireless Architecture (`3× SuperMini nRF52840`)
+
+```
+[ Left Half ]          (BLE / 2.4 GHz)          [ Right Half ]
+  nRF52840 + 800mAh LiPo   <---------->   nRF52840 + 800mAh LiPo
+  nice!view + EC11 Knob                    nice!view + EC11 Knob
+             \                                    /
+              +------> [ Desk USB-C Dongle ] <---+
+                       3rd nRF52840 + SSD1306 OLED
+                       (1 ms 2.4 GHz HID -> BIOS/LUKS/Linux)
+                       + Instant BT Profile Switch -> Tab S10 FE / iPhone
+```
+
+- **3× `SuperMini nRF52840` (`nice!nano v2` clones, ~$3.50 each):**
+  - Halves 1 & 2 run **ZMK Firmware** powered by flat `800 mAh` LiPo cells (`402035`/`603040`) tucked under socketed MCUs.
+  - **Node 3 (Desk Central Dongle + `SSD1306` OLED):** Plugs into USB-C for **1 ms 2.4 GHz wireless** (works inside BIOS, GRUB, and LUKS decryption!) while offloading central BLE polling so both halves last **weeks–months** per charge.
+  - **Multi-Device Switching:** `MOD + 1/2/3` switches seamlessly between the Dongle (PC), Bluetooth Profile 1 (**Tab S10 FE**), and Bluetooth Profile 2 (**iPhone 12**).
+
+### 7.2 Low-Travel Switch & Backlit Keycap Paths (Choose One)
+
+| Build Path | PCB Footprint | Switches (~3.0–3.2 mm Travel) | Keycaps & Backlight |
+| :--- | :--- | :--- | :--- |
+| **Path A: Pure Slim Choc** | `Sofle Choc` (Kailh Choc V1) | `Kailh Choc V1 Pro Red (35g)` or `Sunset (40g tactile)` | Translucent `MBK` Legend / Tai-Hao Choc shine-through + `SK6812 MINI-E` (Miku Cyan `#39C5BB`, auto-timeout on battery) |
+| **Path B: Gundam MX-Stem Low Profile** | `Sofle V2` (MX Hotswap) | `Gateron Low Profile 2.0` or `Kailh Choc V2` *(verify pin compatibility!)* | Standard MX cross-stem **backlit Gundam keycaps** + `SK6812 MINI-E` |
+
+### 7.3 Cockpit Controls, Displays & Beauchef FabLab Case
+- **Displays:** `2× nice!view` low-power memory LCDs (Layer `BASE/NAV/HYPR`, L/R Battery %, WPM, animated Miku / Saviour Gundam sprite) + `1× SSD1306` OLED on the desk dongle.
+- **Rotary Encoders (`2× EC11` Low-Profile):**
+  - **Left Knob:** System Volume Up/Down (Press = Mute / Play-Pause).
+  - **Right Knob:** Page Scroll / Hyprland Workspace Prev-Next (Press = `SUPER + Tab` Overview).
+- **Chassis ($0 CLP at Beauchef FabLab):**
+  - Matte-black PETG/PLA slim sandwich case printed on **Bambu Lab** with recessed LiPo pockets, brass M2 heat-set inserts, and detachable `6°` magnetic tenting wedges.
+
+### 7.4 Proletarian Cost Estimate (JLCPCB + AliExpress + Beauchef)
+| Item | Est. Cost (CLP) | Notes |
+| :--- | :---: | :--- |
+| **5× Custom PCBs (`JLCPCB`)** | ~8,000 CLP | 2-layer board; sell/trade extra 2 pairs to classmates |
+| **Electronics (`3× nRF52840`, `2× LiPo`, `2× nice!view`, `EC11`, diodes, sockets)** | ~25,000 – 30,000 CLP | AliExpress |
+| **Low-Profile Switches + Backlit Keycaps** | ~20,000 – 25,000 CLP | AliExpress |
+| **Case, Plates & Soldering** | **$0 CLP** | Beauchef Bambu Lab 3D printers + electronics lab |
+| **TOTAL** | **~53,000 – 63,000 CLP** | Beats 102k+ locked-down AliExpress prebuilts with full ZMK sovereignty |

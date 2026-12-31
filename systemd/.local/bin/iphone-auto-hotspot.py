@@ -9,7 +9,8 @@ Listens for Apple iPhone USB tethering (driver: ipheth).
        via ipv4/ipv6.never-default & ignore-auto-dns) for native KDE Connect,
        LocalSend, and mDNS auto-discovery!
 - iPhone tethered + NO Ethernet cable:
-    -> Turns Wi-Fi radio on and activates 'Hotspot-Doxiado' (5 GHz).
+    -> Tears down 'LAN-Tether-Doxiado' (and any 'Hotspot-Doxiado' AP) and keeps
+       'wlo1' in normal Wi-Fi client mode (no 5 GHz AP hotspot chatter).
 - iPhone disconnected:
     -> Tears down tethering profiles and restores normal Wi-Fi radio.
 """
@@ -179,18 +180,13 @@ def sync_state():
                         icon="network-wired",
                     )
             else:
-                # Mobile Mode (no Ethernet plugged in): fall back to Wi-Fi Hotspot
+                # No Ethernet plugged in: Ethernet-only tether policy (no 5 GHz AP hotspot)
                 if lan_tether_up:
                     nm_con_action("down", LAN_TETHER_CON_NAME)
+                if hotspot_up:
+                    nm_con_action("down", HOTSPOT_CON_NAME)
                 if not wifi_enabled:
                     set_wifi_radio(True)
-                if not hotspot_up:
-                    if nm_con_action("up", HOTSPOT_CON_NAME):
-                        notify(
-                            "📱 Wi-Fi Hotspot Active",
-                            f"iPhone ({iphone_iface}) -> '{HOTSPOT_CON_NAME}' (5 GHz).",
-                            icon="network-wireless-hotspot",
-                        )
         else:
             # iPhone unplugged: tear down tethers and restore normal client Wi-Fi
             stopped = []

@@ -1,11 +1,12 @@
 [Unit]
-Description=Trigger Brain Nightly Git Commit and Push to Remote
+Description=Trigger Brain Bi-Directional Git Sync (Every 30m when online + 23:00 daily)
 Documentation=man:systemd.timer(5)
 
 [Timer]
+OnCalendar=*:00/30:00
 OnCalendar=*-*-* 23:00:00
 Persistent=true
-RandomizedDelaySec=30
+RandomizedDelaySec=45
 
 [Install]
 WantedBy=timers.target
